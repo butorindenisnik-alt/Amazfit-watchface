@@ -34,7 +34,7 @@ jobs:
           from PIL import Image
           app = json.loads(Path('zepp-project/app.json').read_text())
           assert app['targets']['default-target']['module']['watchface']['lockscreen'] == 1
-          assert app['app']['version']['name'] == '1.1.14'
+          assert app['app']['version']['name'] == '1.1.15'
           img=Image.open('zepp-project/assets/default-target/images/background.png')
           assert img.size == (480,480), img.size
           from PIL import Image
@@ -67,7 +67,7 @@ jobs:
           assert gitblob == '1236aa3472c5d26b465a2f1092f5a1c30cbb5bdd', (
               'Main background changed from approved original: '+gitblob
           )
-          print('Original NORMAL screen unchanged, AOD-only changes validated')
+          print('Original NORMAL artwork unchanged; native battery binding and AOD validated')
           assert 'ПОНЕДЕЛЬНИК' in js and "getMonth()" in js
           assert "seconds=label(375,229,76,70,43" in js
           assert "SYSTEM_APP_COUNTDOWN" in js and "SYSTEM_APP_HR" in js and "SYSTEM_APP_WEATHER" in js and "SYSTEM_APP_CALENDAR" in js
@@ -77,7 +77,13 @@ jobs:
           assert "tapZone(255,202,117,84,SYSTEM_APP_COUNTDOWN)" in js, "Minute hit zone would overlap calendar"
           tap=Image.open('zepp-project/assets/default-target/images/tap_clear.png')
           assert tap.mode=='RGBA' and tap.getpixel((0,0))[3]==0
-          assert "widgets.bat=label(106,369,60,40,21" in js
+          assert "type:ui.data_type.BATTERY" in js, "Native Zepp battery data binding absent"
+          assert "new Battery()" not in js and "widgets.bat=label(" not in js, "Remove stale JS battery polling"
+          assert "label(149,369,17,40,20,WHITE,'%',NL)" in js
+          battery=Path('zepp-project/assets/default-target/images/battery')
+          assert len(list(battery.glob('*.png'))) == 10, "Expected 10 battery glyphs"
+          for glyph in battery.glob('*.png'):
+            assert Image.open(glyph).mode=='RGBA'
           build_source=Path('scripts/build_v115.py').read_text()
           assert 'ad.arc(' not in build_source, "Unwanted AOD arcs remain"
           assert "arc_mask" in build_source, "Main dial comet removal missing"
@@ -107,7 +113,7 @@ jobs:
             zpkfiles=[x for x in zab.namelist() if x.endswith('.zpk')]
             assert zpkfiles, 'No compiled ZPK in ZAB'
             raw=zab.read(zpkfiles[0])
-          dest=Path('releases/DEAL_GNB_Balance2_Official_1.1.14.zpk')
+          dest=Path('releases/DEAL_GNB_Balance2_Official_1.1.15.zpk')
           dest.parent.mkdir(parents=True,exist_ok=True)
           dest.write_bytes(raw)
           with ZipFile(BytesIO(raw)) as zpk:
@@ -121,13 +127,13 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add releases/DEAL_GNB_Balance2_Official_1.1.14.zpk previews/DEAL_GNB_v1.1.14_background.png previews/DEAL_GNB_v1.1.14_aod.png
+          git add releases/DEAL_GNB_Balance2_Official_1.1.15.zpk previews/DEAL_GNB_v1.1.15_background.png previews/DEAL_GNB_v1.1.15_aod.png
           if ! git diff --cached --quiet; then
-            git commit -m "Publish compiled watchface 1.1.14 with custom AOD"
+            git commit -m "Publish compiled watchface 1.1.15 with custom AOD"
             git push
           fi
 
       - uses: actions/upload-artifact@v4
         with:
-          name: DEAL_GNB_Balance2_1.1.14_Compiled
+          name: DEAL_GNB_Balance2_1.1.15_Compiled
           path: zepp-project/dist/**

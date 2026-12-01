@@ -77,6 +77,19 @@ for char in "0123456789":
 minus=Image.new("RGBA",(13,34),(0,0,0,0))
 ImageDraw.Draw(minus).line((2,18,11,18),fill=WHITE,width=3)
 minus.save(glyphdir/"minus.png")
+# Native battery atlas: Zepp OS owns the value and refresh cycle.
+# Keep the visual weight of the former 21px white battery text.
+batterydir=ASSETS/"battery"
+batterydir.mkdir(exist_ok=True)
+batteryfont=next((ImageFont.truetype(p,21) for p in font_paths if Path(p).exists()),ImageFont.load_default())
+for number in range(10):
+    glyph=Image.new("RGBA",(15,32),(0,0,0,0))
+    ink=ImageDraw.Draw(glyph)
+    bounds=ink.textbbox((0,0),str(number),font=batteryfont)
+    ink.text(((15-(bounds[2]-bounds[0]))/2-bounds[0],
+              (32-(bounds[3]-bounds[1]))/2-bounds[1]),
+              str(number),font=batteryfont,fill=WHITE)
+    glyph.save(batterydir/(str(number)+".png"))
 # AOD design based on approved premium industrial concept. All clock digits are
 # DYNAMIC images in IMG_TIME; never bake a static clock into the background.
 aod=Image.new("RGBA",(480,480),(0,0,0,255))
@@ -187,7 +200,7 @@ APP={
   "configVersion":"v3",
   "app":{
     "appId":7761421, "appName":"DEAL_GNB Balance 2",
-    "appType":"watchface", "version":{"code":25,"name":"1.1.14"},
+    "appType":"watchface", "version":{"code":26,"name":"1.1.15"},
     "vender":"DEAL_GNB",
     "description":"Original main screen; AOD white time, yellow date and native forecast temperature",
     "icon":"images/background.png"
@@ -217,7 +230,7 @@ APP={
 SCRIPT=r"""
 import ui from '@zos/ui'
 import { px } from '@zos/utils'
-import { Time, Battery, Step, HeartRate } from '@zos/sensor'
+import { Time, Step, HeartRate } from '@zos/sensor'
 import * as timer from '@zos/timer'
 import { launchApp, SYSTEM_APP_COUNTDOWN, SYSTEM_APP_HR, SYSTEM_APP_WEATHER, SYSTEM_APP_CALENDAR } from '@zos/router'
 
@@ -266,7 +279,16 @@ WatchFace({
     })
     widgets.seconds=label(375,229,76,70,43,YELLOW,'00',NL)
     widgets.date=label(55,290,370,36,23,YELLOW,'',NL)
-    widgets.bat=label(106,369,60,40,21,WHITE,'--%',NL)
+    // Native watchface complication. Unlike manual Battery.getCurrent(),
+    // the firmware supplies the current percent after sleep, charging, and wake.
+    const batteryDigits=[0,1,2,3,4,5,6,7,8,9].map(n=>'images/battery/'+n+'.png')
+    ui.createWidget(ui.widget.TEXT_IMG,{
+      x:px(107),y:px(373),w:px(44),h:px(32),
+      type:ui.data_type.BATTERY,
+      font_array:batteryDigits,h_space:0,
+      align_h:ui.align.RIGHT,show_level:NL
+    })
+    label(149,369,17,40,20,WHITE,'%',NL)
     widgets.steps=label(166,369,77,40,25,WHITE,'--',NL)
     widgets.heart=label(260,369,70,40,25,WHITE,'--',NL)
     // Native Zepp watch-face temperature binding. Avoid the deprecated app sensor.
@@ -330,11 +352,6 @@ WatchFace({
     safe(()=>{secTimer=timer.createTimer(1000,1000,secTick,{})})
 
     safe(()=>{
-      const s=new Battery()
-      const render=()=>set(widgets.bat,s.getCurrent()+'%')
-      render();s.onChange(render)
-    })
-    safe(()=>{
       const s=new Step()
       const render=()=>set(widgets.steps,s.getCurrent())
       render();s.onChange(render)
@@ -382,7 +399,7 @@ dest=ROOT/"watchface/default-target/index.js"
 dest.parent.mkdir(parents=True,exist_ok=True)
 dest.write_text(SCRIPT.strip()+"\n",encoding="utf-8")
 Path("previews").mkdir(exist_ok=True)
-bg.convert("RGB").save("previews/DEAL_GNB_v1.1.14_background.png",optimize=True)
-reference.save("previews/DEAL_GNB_v1.1.14_aod.png",optimize=True)
+bg.convert("RGB").save("previews/DEAL_GNB_v1.1.15_background.png",optimize=True)
+reference.save("previews/DEAL_GNB_v1.1.15_aod.png",optimize=True)
 print("Built source; background", (ASSETS/"background.png").stat().st_size,
       "app lockscreen",APP["targets"]["default-target"]["module"]["watchface"]["lockscreen"])
