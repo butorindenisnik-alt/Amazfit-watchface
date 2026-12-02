@@ -56,6 +56,8 @@ assert 'upd(w.date' in js and 'upd(w.sec' in js
 js_path.write_text(js,encoding='utf-8')
 
 app=json.loads(app_path.read_text(encoding='utf-8'))
+print('EcoTech v107 app keys before update:',sorted(app.keys()))
+print('EcoTech v107 app config:',json.dumps(app,ensure_ascii=False)[:6000])
 assert app['app']['appId']==7761543
 app['app']['version']={'code':8,'name':'1.0.7'}
 app['app']['description']='Native battery %, normal/AOD native time; EcoTech design unchanged'
