@@ -19,3 +19,15 @@ Developer Mode QR:
 ### Проверка на часах
 
 После установки сравните процент на циферблате с системной шторкой. Проверьте обновление процента после небольшой разрядки и повторного подключения зарядного устройства. Успешная сборка в GitHub не заменяет проверку на физическом Amazfit Balance 2.
+
+
+## ЭкоТех v1.0.7 — исправление отображения заряда
+
+- [Скачать ZPK v1.0.7](releases/ECOTECH_Balance2_Official_1.0.7.zpk)
+- [Превью основного экрана](previews/ECOTECH_Balance2_1.0.7_normal.png)
+- [Превью AOD](previews/ECOTECH_Balance2_1.0.7_aod.png)
+
+Developer Mode QR:
+`zpkd1://raw.githubusercontent.com/butorindenisnik-alt/Amazfit-watchface/main/releases/ECOTECH_Balance2_Official_1.0.7.zpk`
+
+Обновление v1.0.7: системный `ui.data_type.BATTERY` вместо старого JavaScript-датчика, который мог показывать 100% при фактической разрядке. Внешний вид, системные часы и AOD не меняются. Нужно проверить фактическое обновление процента на Amazfit Balance 2.

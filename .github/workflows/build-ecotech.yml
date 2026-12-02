@@ -1,4 +1,4 @@
-name: Build EcoTech Balance 2 watchface v1.0.6 with Zeus
+name: Build EcoTech Balance 2 watchface v1.0.7 with Zeus
 
 on:
   workflow_dispatch:
@@ -8,6 +8,7 @@ on:
       - '.github/workflows/build-ecotech.yml'
       - 'scripts/ecotech_v100.b85'
       - 'scripts/build_ecotech_v106.py'
+      - 'scripts/build_ecotech_v107.py'
       - 'scripts/ecotech_v105.delta.b64'
 
 permissions:
@@ -29,14 +30,14 @@ jobs:
 
       - name: Generate and verify 480x480 main dial and AOD
         run: |
-          python3 scripts/build_ecotech_v106.py
+          python3 scripts/build_ecotech_v107.py
           python3 - <<'PY'
           import json
           from pathlib import Path
           from PIL import Image
           app=json.loads(Path('zepp-project/app.json').read_text())
           assert app['app']['appId'] == 7761543
-          assert app['app']['version']['name'] == '1.0.6'
+          assert app['app']['version']['name'] == '1.0.7'
           assert app['targets']['default-target']['module']['watchface']['lockscreen'] == 1
           for p in ('background.png','aod_bg.png'):
               img=Image.open('zepp-project/assets/default-target/images/'+p)
@@ -54,7 +55,13 @@ jobs:
           assert len(list(Path('zepp-project/assets/default-target/images/normal_time/hour').glob('*.png'))) == 10
           assert len(list(Path('zepp-project/assets/default-target/images/normal_time/minute').glob('*.png'))) == 10
           assert js.count('hit(') == 4
-          assert "w.battery=label(212,333,56,29,20" in js, 'Battery text not lowered'
+          assert "type:ui.data_type.BATTERY" in js, 'Firmware battery data binding absent'
+          assert "new Battery()" not in js and 'w.battery=label(' not in js, 'Old JavaScript battery widget remains'
+          assert 'Time, Battery, Step, HeartRate' not in js, 'Legacy battery sensor import remains'
+          battery=Path('zepp-project/assets/default-target/images/ecotech_battery')
+          assert len(list(battery.glob('*.png'))) == 10, 'Expected 10 battery digit images'
+          for image in battery.glob('*.png'):
+              assert Image.open(image).mode == 'RGBA', image
           assert 'upd(w.date' in js and 'upd(w.sec' in js
           print('EcoTech brand, AOD, sensor fields and 4 launch zones verified')
           PY
@@ -79,7 +86,7 @@ jobs:
               candidate=[s for s in names if s.endswith('.zpk')]
               assert candidate, names
               raw=zab.read(candidate[0])
-          dest=Path('releases/ECOTECH_Balance2_Official_1.0.6.zpk')
+          dest=Path('releases/ECOTECH_Balance2_Official_1.0.7.zpk')
           dest.parent.mkdir(parents=True,exist_ok=True)
           dest.write_bytes(raw)
           with ZipFile(BytesIO(raw)) as zpk:
@@ -92,15 +99,15 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add releases/ECOTECH_Balance2_Official_1.0.6.zpk
-          git add previews/ECOTECH_Balance2_1.0.6_normal.png
-          git add previews/ECOTECH_Balance2_1.0.6_aod.png
+          git add releases/ECOTECH_Balance2_Official_1.0.7.zpk
+          git add previews/ECOTECH_Balance2_1.0.7_normal.png
+          git add previews/ECOTECH_Balance2_1.0.7_aod.png
           if ! git diff --cached --quiet; then
-            git commit -m "Publish EcoTech Balance 2 watchface v1.0.6 with AOD"
+            git commit -m "Publish EcoTech Balance 2 watchface v1.0.7 with AOD"
             git push
           fi
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ECOTECH_Balance2_1.0.6_Compiled
+          name: ECOTECH_Balance2_1.0.7_Compiled
           path: zepp-project/dist/**
