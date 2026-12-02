@@ -1,0 +1,118 @@
+name: Build EcoTech Balance 3 watchface v1.0.8 with Zeus
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-ecotech-balance3.yml'
+      - 'scripts/build_ecotech_balance3_v100.py'
+      - 'scripts/ecotech_v100.b85'
+      - 'scripts/build_ecotech_v106.py'
+      - 'scripts/build_ecotech_v107.py'
+      - 'scripts/ecotech_v105.delta.b64'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Pillow for original EcoTech logo and illustration
+        run: python3 -m pip install --quiet pillow
+
+      - name: Generate and verify 480x480 main dial and AOD
+        run: |
+          python3 scripts/build_ecotech_balance3_v100.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image
+          app=json.loads(Path('zepp-project/app.json').read_text())
+          assert app['app']['appId'] == 7761543
+          assert app['app']['version']['name'] == '1.0.8'
+          assert app['runtime']['apiVersion']['target'] == '4.4'
+          assert {p['deviceSource'] for p in app['targets']['default-target']['platforms']} == {11141376,11141377,11141379}
+          assert all(p['name']=='Amazfit Balance 3' for p in app['targets']['default-target']['platforms'])
+          assert app['targets']['default-target']['module']['watchface']['lockscreen'] == 1
+          assert Path('zepp-project/app.js').exists(), 'Zepp app entrypoint is required'
+          for p in ('background.png','aod_bg.png'):
+              img=Image.open('zepp-project/assets/default-target/images/'+p)
+              assert img.size == (480,480), (p,img.size)
+          js=Path('zepp-project/watchface/default-target/index.js').read_text()
+          for key in ('ONLY_NORMAL','ONAL_AOD','IMG_TIME',
+                      'SYSTEM_APP_COUNTDOWN','SYSTEM_APP_CALENDAR',
+                      'SYSTEM_APP_HR','SYSTEM_APP_WEATHER'):
+              assert key in js, key
+          assert 'ui.data_type.WEATHER_CURRENT' not in js, 'Unwanted weather number still shown'
+          assert "w.sec=label(397,204,59,61,37" in js, 'Seconds alignment not updated'
+          assert js.count('ui.widget.IMG_TIME')==2, 'Normal and AOD must both use native clocks'
+          assert 'upd(w.hours' not in js and 'upd(w.minutes' not in js
+          assert 't.getHours()' not in js, 'JS-driven hour display must be removed'
+          assert len(list(Path('zepp-project/assets/default-target/images/normal_time/hour').glob('*.png'))) == 10
+          assert len(list(Path('zepp-project/assets/default-target/images/normal_time/minute').glob('*.png'))) == 10
+          assert js.count('hit(') == 4
+          assert "type:ui.data_type.BATTERY" in js, 'Firmware battery data binding absent'
+          assert "new Battery()" not in js and 'w.battery=label(' not in js, 'Old JavaScript battery widget remains'
+          assert 'Time, Battery, Step, HeartRate' not in js, 'Legacy battery sensor import remains'
+          battery=Path('zepp-project/assets/default-target/images/ecotech_battery')
+          assert len(list(battery.glob('*.png'))) == 10, 'Expected 10 battery digit images'
+          for image in battery.glob('*.png'):
+              assert Image.open(image).mode == 'RGBA', image
+          assert 'upd(w.date' in js and 'upd(w.sec' in js
+          print('Balance 3 target IDs, native battery, AOD and 4 launch zones verified')
+          PY
+
+      - name: Install official Zeus CLI
+        run: npm install --global @zeppos/zeus-cli
+
+      - name: Compile EcoTech watchface
+        working-directory: zepp-project
+        run: timeout 360s zeus build
+
+      - name: Verify ZPK and extract install package
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from io import BytesIO
+          sources=list(Path('zepp-project/dist').rglob('*.zab'))
+          assert len(sources)==1, sources
+          with ZipFile(sources[0]) as zab:
+              names=zab.namelist()
+              candidate=[s for s in names if s.endswith('.zpk')]
+              assert candidate, names
+              raw=zab.read(candidate[0])
+          dest=Path('releases/ECOTECH_Balance3_Official_1.0.8.zpk')
+          dest.parent.mkdir(parents=True,exist_ok=True)
+          dest.write_bytes(raw)
+          with ZipFile(BytesIO(raw)) as zpk:
+              assert zpk.testzip() is None
+              assert any(p.endswith('device.zip') for p in zpk.namelist())
+          print('EcoTech ZPK validated:',dest.stat().st_size,'bytes')
+          PY
+
+      - name: Publish EcoTech package and preview (without altering DEAL GNB)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add releases/ECOTECH_Balance3_Official_1.0.8.zpk
+          git add previews/ECOTECH_Balance3_1.0.8_normal.png
+          git add previews/ECOTECH_Balance3_1.0.8_aod.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish EcoTech Balance 3 watchface v1.0.8 with AOD"
+            git push
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECOTECH_Balance3_1.0.8_Compiled
+          path: zepp-project/dist/**

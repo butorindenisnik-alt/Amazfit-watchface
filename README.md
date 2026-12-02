@@ -31,3 +31,15 @@ Developer Mode QR:
 `zpkd1://raw.githubusercontent.com/butorindenisnik-alt/Amazfit-watchface/main/releases/ECOTECH_Balance2_Official_1.0.7.zpk`
 
 Обновление v1.0.7: системный `ui.data_type.BATTERY` вместо старого JavaScript-датчика, который мог показывать 100% при фактической разрядке. Внешний вид, системные часы и AOD не меняются. Нужно проверить фактическое обновление процента на Amazfit Balance 2.
+
+
+## ЭкоТех для Amazfit Balance 3 — v1.0.8
+
+- [Скачать ZPK v1.0.8](releases/ECOTECH_Balance3_Official_1.0.8.zpk)
+- [Превью основного экрана](previews/ECOTECH_Balance3_1.0.8_normal.png)
+- [Превью AOD](previews/ECOTECH_Balance3_1.0.8_aod.png)
+
+Developer Mode QR:
+`zpkd1://raw.githubusercontent.com/butorindenisnik-alt/Amazfit-watchface/main/releases/ECOTECH_Balance3_Official_1.0.8.zpk`
+
+Это отдельный пакет только для Balance 3 (deviceSource 11141376/11141377/11141379, 480×480, API_LEVEL 4.4). Он сохраняет оформление v1.0.7 и системный индикатор батареи; работу на физических Balance 3 нужно подтвердить после установки.
