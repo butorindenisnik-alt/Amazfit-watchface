@@ -81,7 +81,7 @@ app.setdefault('defaultLanguage','ru-RU')
 app.setdefault('debug',False)
 app_path.write_text(json.dumps(app,ensure_ascii=False,indent=2),encoding='utf-8')
 # Zepp OS requires an app entrypoint even for watchface-only apps.
-(root/'app.js').write_text('App({globalData:{},onCreate(){},onDestroy(){}})\\n',encoding='utf-8')
+(root/'app.js').write_text('App({globalData:{},onCreate(){},onDestroy(){}})',encoding='utf-8')
 
 
 # Native-data change only: keep v1.0.6 approved 480x480 artwork and previews.
