@@ -59,6 +59,26 @@ app=json.loads(app_path.read_text(encoding='utf-8'))
 assert app['app']['appId']==7761543
 app['app']['version']={'code':8,'name':'1.0.7'}
 app['app']['description']='Native battery %, normal/AOD native time; EcoTech design unchanged'
+# Standalone builders occasionally emit a minimal app/i18n-only manifest.
+# Populate the official Zepp watchface target config explicitly for reproducible CI.
+app.setdefault('configVersion','v3')
+app['app']['appType']='watchface'
+app['app']['icon']='images/background.png'
+app['permissions']=['data:user.hd.step','data:user.hd.heart_rate']
+app['runtime']={'apiVersion':{'compatible':'2.0','target':'4.2','minVersion':'2.0'}}
+app['targets']={'default-target':{
+    'module':{'watchface':{
+        'path':'watchface/default-target/index','main':1,'editable':0,'lockscreen':1
+    }},
+    'platforms':[
+        {'name':'Amazfit Balance 2','deviceSource':9568512},
+        {'name':'Amazfit Balance 2','deviceSource':9568513},
+        {'name':'Amazfit Balance 2','deviceSource':9568515}
+    ],
+    'designWidth':480
+}}
+app.setdefault('defaultLanguage','ru-RU')
+app.setdefault('debug',False)
 app_path.write_text(json.dumps(app,ensure_ascii=False,indent=2),encoding='utf-8')
 
 # Native-data change only: keep v1.0.6 approved 480x480 artwork and previews.
