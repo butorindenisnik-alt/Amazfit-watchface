@@ -39,6 +39,7 @@ jobs:
           assert app['app']['appId'] == 7761543
           assert app['app']['version']['name'] == '1.0.7'
           assert app['targets']['default-target']['module']['watchface']['lockscreen'] == 1
+          assert Path('zepp-project/app.js').exists(), 'Zepp app entrypoint is required'
           for p in ('background.png','aod_bg.png'):
               img=Image.open('zepp-project/assets/default-target/images/'+p)
               assert img.size == (480,480), (p,img.size)
